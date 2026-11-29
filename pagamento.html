@@ -57,6 +57,11 @@
 
         <section class="paper step-card locked" id="step-pag" aria-labelledby="h-pag">
           <h2 id="h-pag"><span class="step-n">3</span>Pagamento</h2>
+          <fieldset class="opts pay-opts" id="pay-opts">
+            <legend class="sr">Forma de pagamento</legend>
+            <label class="opt"><input type="radio" name="forma" value="pix_boleto"><span class="grow"><strong>Pix ou boleto <span class="tag" id="tag-pix"></span></strong><small>Pagamento no ambiente seguro do Mercado Pago</small></span><span class="price" id="opt-pix-total"></span></label>
+            <label class="opt"><input type="radio" name="forma" value="cartao"><span class="grow"><strong>Cartão de crédito ou débito</strong><small id="opt-cartao-sub"></small></span><span class="price" id="opt-cartao-total"></span></label>
+          </fieldset>
           <div id="pay-error" class="form-error" role="alert" hidden></div>
           <p class="pay-note" id="pay-note"></p>
           <button class="btn btn-primary btn-block" type="button" id="pay-btn" disabled>Pagar</button>
@@ -67,10 +72,11 @@
         <h2 id="h-sum">Resumo</h2>
         <div id="sum-items"></div>
         <div class="sum-row"><span>Produtos</span><span id="sum-sub"></span></div>
+        <div class="sum-row off" id="sum-off-row" hidden><span id="sum-off-label">Desconto Pix/boleto</span><span id="sum-off"></span></div>
         <div class="sum-row"><span>Frete</span><span id="sum-frete">a calcular</span></div>
         <div class="sum-row sum-total"><span>Total</span><span id="sum-total"></span></div>
-        <p class="hint">Prazo de produção: <span data-prazo>15</span> dias, mais a entrega dos Correios, que conta a partir do envio.</p>
-        <p class="hint">Você escolhe Pix ou cartão na tela segura de pagamento.</p>
+        <p class="hint">Prazo de produção: <span data-prazo>15</span> dias corridos, mais a entrega dos Correios, que conta a partir do envio.</p>
+        <p class="hint">O desconto do Pix e do boleto vale para os produtos; o frete não tem desconto.</p>
       </aside>
     </div>
   </div>

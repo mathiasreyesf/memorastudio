@@ -384,3 +384,24 @@ html:not(.js) [data-reveal]{opacity:1;transform:none}
   .marquee{animation:none}
   @view-transition{navigation:none}
 }
+
+/* ---------- pagamento: preços por forma de pagamento ---------- */
+.p-pix{margin:6px 0 0!important;font-size:.84rem!important;color:var(--or-hi)!important}
+.pd-pix{margin:-6px 0 14px;font-weight:600;font-size:.95rem;color:var(--ok-paper)}
+.pd-pix small{display:block;font-weight:400;color:var(--paper-muted);font-size:.8rem}
+.pay-opts{margin-bottom:16px}
+.opt .tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(30,123,69,.14);color:var(--ok-paper);font:700 .72rem var(--f-body);vertical-align:middle}
+.sum-row.off{color:var(--ok-paper);font-weight:600}
+.legal-link{color:var(--or-ink)}
+.prose{max-width:46rem}.prose h2{font-size:1.5rem;margin-top:1.6em}.prose h3{font-size:1.15rem;margin-top:1.2em}.prose p,.prose li{color:var(--muted)}.prose a{color:var(--or-hi)}
+.crumbs{font-size:.86rem;color:var(--faint);padding-top:28px}.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--or-hi)}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}.faq summary{cursor:pointer;font:600 1.05rem var(--f-body);list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";font-size:1.4rem;line-height:1;transition:transform .3s var(--ease);color:var(--or-hi)}
+.faq details[open] summary::after{transform:rotate(45deg)}.faq details p{margin:10px 0 0;color:var(--muted)}
+.price-box{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-m);padding:20px 22px;margin:18px 0 22px}
+.price-box .big{font:700 2.1rem var(--f-display);font-variation-settings:"SOFT" 100;color:var(--or-hi);margin:0}
+.price-box p{margin:4px 0 0;color:var(--muted);font-size:.95rem}.price-box .pix{color:var(--ok);font-weight:600}
+.related{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.related a{display:inline-block;padding:10px 16px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--cream);font-weight:500;font-size:.92rem;transition:border-color .2s,color .2s}
+.related a:hover{border-color:var(--or-hi);color:var(--or-hi)}
+.empresa{font-size:.82rem;color:var(--faint);margin:0}

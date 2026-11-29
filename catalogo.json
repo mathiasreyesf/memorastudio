@@ -1,72 +1,289 @@
 {
-  "config": { "prazo_producao_dias": 15 },
+  "config": {
+    "observacao": "Em cada produto, 'preco' é o valor-base. O site soma o acréscimo da faixa de repasse (repasse_tarifas.faixas: a primeira faixa cujo 'ate' é maior ou igual ao valor-base; a última, sem 'ate', vale para o que passar) para chegar ao preço no cartão, e o Pix/boleto recebe o desconto abaixo sobre esse preço. Ao mudar valores aqui, rode scripts/gerar_site.py para atualizar as páginas estáticas.",
+    "prazo_producao_dias": 15,
+    "repasse_tarifas": {
+      "faixas": [
+        {
+          "ate": 250,
+          "acrescimo": 30
+        },
+        {
+          "ate": 1000,
+          "acrescimo": 50
+        },
+        {
+          "acrescimo": 100
+        }
+      ]
+    },
+    "desconto_pix_boleto_pct": 4,
+    "parcelas_max": 10,
+    "faq_geral": [
+      {
+        "p": "O que é a Memora Studio?",
+        "r": "A Memora Studio é um ateliê de impressão 3D em resina que cria peças personalizadas sob encomenda: Funko Pops, esculturas, chaveiros, porta-chaves e molduras de quadro. O atendimento é online e o envio é para todo o Brasil pelos Correios."
+      },
+      {
+        "p": "Quais são as formas de pagamento?",
+        "r": "No Pix e no boleto você tem {desconto}% de desconto. No cartão você paga o valor cheio e pode parcelar em até {parcelas}x, com juros calculados e informados pelo Mercado Pago antes de você confirmar."
+      },
+      {
+        "p": "Quanto tempo leva para receber?",
+        "r": "O prazo de produção é de {prazo} dias corridos. Depois disso a peça é enviada pelos Correios, e o prazo de entrega conta a partir da postagem."
+      },
+      {
+        "p": "Como é calculado o frete?",
+        "r": "O frete é calculado pelo CEP de entrega, com PAC ou SEDEX dos Correios, na etapa de pagamento. Você vê o valor antes de pagar."
+      },
+      {
+        "p": "Posso pedir uma peça que não está na lista?",
+        "r": "Sim. Pedidos personalizados começam em {preco_outros} e são combinados pelo WhatsApp."
+      },
+      {
+        "p": "Preciso criar uma conta para comprar?",
+        "r": "Sim. A conta guarda o seu endereço de entrega e permite acompanhar os pedidos."
+      }
+    ]
+  },
   "produtos": [
     {
       "id": "escultura",
+      "slug": "esculturas-personalizadas",
       "nome": "Esculturas",
       "emoji": "🗿",
       "resumo": "Bustos, miniaturas e peças decorativas",
       "descricao": "Esculturas em resina de alta definição, feitas a partir da sua referência: pessoa, pet, personagem ou objeto. Você descreve, a gente modela, imprime, lixa e pinta.",
+      "titulo_seo": "Esculturas personalizadas em resina 3D | Memora Studio",
+      "descricao_seo": "Esculturas e bustos personalizados feitos em impressão 3D de resina pela Memora Studio. Modelagem, acabamento e pintura sob encomenda, com envio para todo o Brasil.",
+      "texto": [
+        "A Memora Studio produz esculturas personalizadas em resina a partir da sua referência: uma pessoa, um pet, um personagem ou um objeto. Você descreve a ideia e envia fotos pelo WhatsApp, e a gente cuida da modelagem 3D, da impressão e do acabamento.",
+        "Cada peça é feita sob encomenda. A impressão em resina reproduz detalhes finos e, depois dela, a peça passa por lixamento e pintura, para o resultado ficar fiel ao que foi combinado.",
+        "O valor \"a partir de\" vale para a escultura padrão. Para tamanhos maiores ou projetos mais detalhados, fale com a gente pelo WhatsApp e combinamos o valor."
+      ],
+      "faq": [
+        {
+          "p": "Quanto tempo leva para ficar pronta?",
+          "r": "O prazo de produção é de {prazo} dias corridos. O envio pelos Correios conta a partir da postagem."
+        },
+        {
+          "p": "Posso mandar fotos de referência?",
+          "r": "Sim. Você descreve a peça no pedido e envia as fotos pelo WhatsApp depois de finalizar a compra."
+        },
+        {
+          "p": "Vocês fazem esculturas maiores ou mais complexas?",
+          "r": "Sim. Fale pelo WhatsApp para combinar o tamanho e o valor."
+        }
+      ],
       "fluxo": "carrinho",
       "preco": 399.99,
       "a_partir": true,
-      "pacote": { "peso_g": 600, "c": 20, "l": 20, "a": 20 }
+      "pacote": {
+        "peso_g": 600,
+        "c": 20,
+        "l": 20,
+        "a": 20
+      }
     },
     {
       "id": "funko",
+      "slug": "funko-pop-personalizado",
       "nome": "Funko Pop personalizado",
       "emoji": "🎁",
       "resumo": "Mini, padrão ou jumbo, com a sua cara",
       "descricao": "Figura no estilo Funko Pop com o seu rosto, seu pet ou seu personagem favorito. Escolha o tamanho: mini (ideal para chaveiro), padrão (igual ao original) ou jumbo.",
+      "titulo_seo": "Funko Pop personalizado em resina 3D (mini, padrão e jumbo) | Memora Studio",
+      "descricao_seo": "Funko Pop personalizado com o seu rosto, pet ou personagem, em impressão 3D de resina. Tamanhos mini, padrão e jumbo, com envio para todo o Brasil.",
+      "texto": [
+        "A Memora Studio faz bonecos no estilo Funko Pop personalizados com o seu rosto, o seu pet ou o seu personagem favorito. Você escolhe o tamanho e descreve como quer a peça.",
+        "Há três tamanhos: o mini, ideal para virar chaveiro, o padrão, com o tamanho dos bonecos originais, e o jumbo, para quem quer uma peça de destaque.",
+        "Cada boneco é modelado em 3D, impresso em resina e finalizado com lixamento e pintura. Você manda as fotos de referência pelo WhatsApp depois de fechar o pedido."
+      ],
+      "faq": [
+        {
+          "p": "Qual a diferença entre os tamanhos?",
+          "r": "O mini serve para chaveiro, o padrão tem o tamanho dos Funko Pops originais e o jumbo é uma versão grande, para decoração."
+        },
+        {
+          "p": "Quanto tempo leva?",
+          "r": "O prazo de produção é de {prazo} dias corridos, mais o prazo de entrega dos Correios."
+        },
+        {
+          "p": "Posso fazer a figura do meu pet?",
+          "r": "Sim. Descreva o pet no pedido e envie fotos pelo WhatsApp."
+        }
+      ],
       "fluxo": "carrinho",
       "a_partir": false,
       "variantes": [
-        { "id": "mini", "nome": "Mini (para chaveiro)", "emoji": "🧸", "preco": 299.99, "pacote": { "peso_g": 200, "c": 16, "l": 16, "a": 12 } },
-        { "id": "padrao", "nome": "Padrão (~10 cm)", "emoji": "🎁", "preco": 599.99, "pacote": { "peso_g": 500, "c": 20, "l": 20, "a": 20 } },
-        { "id": "jumbo", "nome": "Jumbo", "emoji": "🦸", "preco": 1299.99, "pacote": { "peso_g": 2500, "c": 35, "l": 30, "a": 35 } }
+        {
+          "id": "mini",
+          "nome": "Mini (para chaveiro)",
+          "emoji": "🧸",
+          "preco": 299.99,
+          "pacote": {
+            "peso_g": 200,
+            "c": 16,
+            "l": 16,
+            "a": 12
+          }
+        },
+        {
+          "id": "padrao",
+          "nome": "Padrão (~10 cm)",
+          "emoji": "🎁",
+          "preco": 599.99,
+          "pacote": {
+            "peso_g": 500,
+            "c": 20,
+            "l": 20,
+            "a": 20
+          }
+        },
+        {
+          "id": "jumbo",
+          "nome": "Jumbo",
+          "emoji": "🦸",
+          "preco": 1299.99,
+          "pacote": {
+            "peso_g": 2500,
+            "c": 35,
+            "l": 30,
+            "a": 35
+          }
+        }
       ]
     },
     {
       "id": "chaveiro",
+      "slug": "chaveiros-personalizados",
       "nome": "Chaveiros",
       "emoji": "🔑",
       "resumo": "Lote mínimo de 10 unidades",
       "descricao": "Chaveiros personalizados com iniciais, logos ou mascotes. O pedido mínimo é de 10 unidades; cada unidade acima disso é cobrada à parte.",
+      "titulo_seo": "Chaveiros personalizados em resina 3D (lote de 10) | Memora Studio",
+      "descricao_seo": "Chaveiros personalizados em resina 3D com iniciais, logos ou mascotes. Pedido a partir de 10 unidades, com envio para todo o Brasil pela Memora Studio.",
+      "texto": [
+        "A Memora Studio faz chaveiros personalizados em resina com iniciais, nomes, logos ou mascotes. É uma boa opção para lembrancinhas, eventos, equipes e marcas.",
+        "O pedido mínimo é de 10 unidades. O valor do lote de 10 está no topo da página, e cada unidade acima disso tem um valor adicional.",
+        "Você descreve o desenho que quer no pedido e envia a arte ou as referências pelo WhatsApp."
+      ],
+      "faq": [
+        {
+          "p": "Qual é o pedido mínimo?",
+          "r": "O pedido mínimo é de 10 unidades."
+        },
+        {
+          "p": "Posso colocar a logo da minha empresa?",
+          "r": "Sim. Descreva o pedido e envie a arte ou a logo pelo WhatsApp."
+        },
+        {
+          "p": "Qual o prazo?",
+          "r": "A produção leva {prazo} dias corridos, mais a entrega pelos Correios."
+        }
+      ],
       "fluxo": "carrinho",
       "preco": 199.99,
       "a_partir": true,
       "qtd_min": 10,
       "preco_unidade_extra": 19.99,
-      "pacote": { "peso_g": 300, "c": 20, "l": 15, "a": 8 }
+      "pacote": {
+        "peso_g": 300,
+        "c": 20,
+        "l": 15,
+        "a": 8
+      }
     },
     {
       "id": "porta-chaves",
+      "slug": "porta-chaves-personalizado",
       "nome": "Porta-chaves",
       "emoji": "🏠",
       "resumo": "Para pendurar na parede, do seu jeito",
       "descricao": "Porta-chaves de parede em resina, com o formato, as cores e os detalhes que você quiser.",
+      "titulo_seo": "Porta-chaves de parede personalizado em resina 3D | Memora Studio",
+      "descricao_seo": "Porta-chaves de parede personalizado em resina 3D, com o formato, as cores e os detalhes que você escolher. Memora Studio, com envio para todo o Brasil.",
+      "texto": [
+        "O porta-chaves da Memora Studio é uma peça de parede em resina, feita com o formato, as cores e os detalhes que você escolher: um nome, um personagem, uma frase ou o desenho da sua casa.",
+        "Ele é modelado em 3D, impresso em resina e finalizado com lixamento e pintura. Você descreve a ideia no pedido e envia referências pelo WhatsApp."
+      ],
+      "faq": [
+        {
+          "p": "Posso escolher o formato e as cores?",
+          "r": "Sim. Descreva o que você quer no pedido."
+        },
+        {
+          "p": "Quanto tempo leva?",
+          "r": "O prazo de produção é de {prazo} dias corridos, mais a entrega pelos Correios."
+        }
+      ],
       "fluxo": "carrinho",
       "preco": 249.99,
       "a_partir": true,
-      "pacote": { "peso_g": 400, "c": 25, "l": 15, "a": 10 }
+      "pacote": {
+        "peso_g": 400,
+        "c": 25,
+        "l": 15,
+        "a": 10
+      }
     },
     {
       "id": "moldura",
+      "slug": "molduras-personalizadas",
       "nome": "Moldura de quadro",
       "emoji": "🖼️",
       "resumo": "Molduras e relevos com textura real",
       "descricao": "Molduras e quadros em relevo 3D, com profundidade e textura, feitos para a sua foto ou ilustração.",
+      "titulo_seo": "Molduras de quadro personalizadas em relevo 3D | Memora Studio",
+      "descricao_seo": "Molduras e quadros personalizados em relevo 3D de resina, com profundidade e textura, feitos sob encomenda pela Memora Studio. Envio para todo o Brasil.",
+      "texto": [
+        "A Memora Studio cria molduras e quadros em relevo 3D, com profundidade e textura, pensados para a sua foto ou ilustração.",
+        "Cada moldura é feita sob encomenda em resina, com acabamento e pintura. Você descreve o que quer no pedido e envia a imagem de referência pelo WhatsApp."
+      ],
+      "faq": [
+        {
+          "p": "Posso usar uma foto minha?",
+          "r": "Sim. Descreva o pedido e envie a foto pelo WhatsApp."
+        },
+        {
+          "p": "Quanto tempo leva?",
+          "r": "O prazo de produção é de {prazo} dias corridos, mais a entrega pelos Correios."
+        }
+      ],
       "fluxo": "carrinho",
       "preco": 199.99,
       "a_partir": true,
-      "pacote": { "peso_g": 700, "c": 35, "l": 30, "a": 8 }
+      "pacote": {
+        "peso_g": 700,
+        "c": 35,
+        "l": 30,
+        "a": 8
+      }
     },
     {
       "id": "outros",
+      "slug": "pedidos-personalizados",
       "nome": "Outros pedidos personalizados",
       "emoji": "✨",
       "resumo": "Qualquer ideia em resina",
       "descricao": "Tem uma ideia que não está na lista? Conte pelo WhatsApp e a gente combina os detalhes e o valor final com você.",
+      "titulo_seo": "Pedidos personalizados em resina 3D | Memora Studio",
+      "descricao_seo": "Tem uma ideia de peça em resina 3D que não está na lista? A Memora Studio combina os detalhes e o valor pelo WhatsApp e produz sob encomenda.",
+      "texto": [
+        "Se a sua ideia não está entre os produtos da lista, a Memora Studio produz sob encomenda. Conte o que você imagina pelo WhatsApp, e a gente combina os detalhes, o prazo e o valor final.",
+        "Os pedidos personalizados têm um valor inicial, e o preço final depende do tamanho e da complexidade da peça.",
+        "Alguns exemplos de pedidos: miniaturas, placas decorativas, peças para presente e lembranças para eventos. Se você não tem certeza de que a sua ideia funciona em resina, é só perguntar pelo WhatsApp."
+      ],
+      "faq": [
+        {
+          "p": "Como faço um pedido personalizado?",
+          "r": "Chame pelo WhatsApp, conte a sua ideia e envie referências. A gente combina os detalhes e o valor."
+        },
+        {
+          "p": "Qual o valor inicial?",
+          "r": "Os pedidos personalizados começam em {preco_este}."
+        }
+      ],
       "fluxo": "whatsapp",
       "preco": 299.99,
       "a_partir": true

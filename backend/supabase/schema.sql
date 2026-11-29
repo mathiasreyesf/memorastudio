@@ -87,6 +87,10 @@ create table if not exists public.pedidos (
   frete_valor      numeric(10,2) not null check (frete_valor >= 0),
   total            numeric(10,2) not null check (total > 0),
   endereco         jsonb not null,
+  forma_pagamento  text not null default 'cartao' check (forma_pagamento in ('cartao','pix_boleto')),
+  desconto         numeric(10,2) not null default 0 check (desconto >= 0),
+  mp_payment_type  text,
+  alerta           text,
   status           text not null default 'aguardando_pagamento'
                    check (status in ('aguardando_pagamento','pago','em_producao','enviado','entregue','cancelado')),
   mp_preference_id text,
@@ -99,5 +103,10 @@ alter table public.pedidos enable row level security;
 create policy "cliente le os proprios pedidos" on public.pedidos
   for select to authenticated using (auth.uid() = user_id);
 -- (sem policies de insert/update/delete para clientes)
+
+-- O cliente só enxerga as colunas necessárias (sem ids do Mercado Pago nem alertas internos)
+revoke select on public.pedidos from authenticated;
+grant  select (id, numero, itens, subtotal, desconto, forma_pagamento, frete_servico, frete_valor, total, status, criado_em, endereco)
+  on public.pedidos to authenticated;
 
 create index if not exists pedidos_user_idx on public.pedidos (user_id, criado_em desc);

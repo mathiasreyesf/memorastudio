@@ -95,7 +95,7 @@
             h("span", { class: "status " + o.status, text: STATUS[o.status] || o.status })),
           h("p", { class: "hint", text: new Date(o.criado_em).toLocaleDateString("pt-BR") + " · " + (o.endereco ? `${o.endereco.cidade}/${o.endereco.uf}` : "") }),
           h("ul", {}, lines),
-          h("p", {}, h("strong", { text: `Total: ${M.brl(o.total)}` }), h("span", { class: "hint", text: ` (frete ${o.frete_servico}: ${M.brl(o.frete_valor)})` })),
+          h("p", {}, h("strong", { text: `Total: ${M.brl(o.total)}` }), h("span", { class: "hint", text: ` (frete ${o.frete_servico}: ${M.brl(o.frete_valor)} · ${o.forma_pagamento === "pix_boleto" ? "Pix ou boleto, com desconto" : "cartão"})` })),
           h("a", { class: "btn btn-outline btn-sm", target: "_blank", rel: "noopener noreferrer", href: M.waLink(`Olá! Sobre o meu pedido nº ${o.numero} na Memora Studio.`) }, M.icon("phone"), "Falar sobre este pedido")));
       });
     } catch (err) { box.replaceChildren(h("p", { class: "empty", text: err.message })); }

@@ -19,9 +19,11 @@
     $("checkout").hidden = false;
 
     /* ---------- resumo ---------- */
-    let sub = 0;
-    const lines = items.map((it) => { const p = M.product(cat, it.produto); const total = M.lineTotal(p, it.variante, it.qtd); sub += total; return { it, p, total }; });
-    sub = Math.round(sub * 100) / 100;
+    let sub = 0, subPix = 0, forma = null;
+    const lines = items.map((it) => { const p = M.product(cat, it.produto); const total = M.lineTotal(p, it.variante, it.qtd); sub += total; subPix += M.lineTotalPix(p, it.variante, it.qtd); return { it, p, total }; });
+    sub = M.r2(sub); subPix = M.r2(subPix);
+    $("tag-pix").textContent = `${M.pixPct()}% de desconto`;
+    $("opt-cartao-sub").textContent = `Em até ${M.parcelasMax()}x, com juros informados antes de você confirmar`;
     lines.forEach(({ it, p, total }) => $("sum-items").append(h("div", { class: "sum-item" },
       h("span", { class: "em", "aria-hidden": "true", text: M.itemEmoji(p, it.variante) }),
       h("div", { style: "flex:1;min-width:0" }, h("strong", { text: M.itemName(p, it.variante) }), h("p", { text: `Quantidade: ${it.qtd}` })),
@@ -29,9 +31,17 @@
     $("sum-sub").textContent = M.brl(sub);
     let frete = null;
     const refreshTotals = () => {
-      $("sum-frete").textContent = frete ? M.brl(frete.valor) : "a calcular";
-      $("sum-total").textContent = M.brl(sub + (frete ? frete.valor : 0));
-      $("pay-btn").textContent = frete ? `Pagar ${M.brl(sub + frete.valor)}` : "Pagar";
+      const f = frete ? frete.valor : 0;
+      const prod = forma === "pix_boleto" ? subPix : sub;
+      $("sum-frete").textContent = frete ? M.brl(f) : "a calcular";
+      $("sum-off-row").hidden = forma !== "pix_boleto";
+      $("sum-off-label").textContent = `Desconto Pix/boleto (${M.pixPct()}%)`;
+      $("sum-off").textContent = "− " + M.brl(M.r2(sub - subPix));
+      $("sum-total").textContent = M.brl(M.r2(prod + f));
+      $("opt-pix-total").textContent = M.brl(M.r2(subPix + f));
+      $("opt-cartao-total").textContent = M.brl(M.r2(sub + f));
+      $("pay-btn").textContent = frete && forma ? `Pagar ${M.brl(M.r2(prod + f))}` : "Pagar";
+      $("pay-btn").disabled = !(frete && forma);
     };
     refreshTotals();
 
@@ -48,7 +58,7 @@
     function reset() {
       if (!frete && $("step-frete").classList.contains("locked")) return;
       frete = null; refreshTotals();
-      $("step-frete").classList.add("locked"); $("step-pag").classList.add("locked"); $("pay-btn").disabled = true;
+      $("step-frete").classList.add("locked"); $("step-pag").classList.add("locked");
       $("frete-opts").hidden = true; $("frete-opts").replaceChildren();
       $("frete-msg").replaceChildren(h("p", { class: "hint", text: "Endereço alterado. Clique em Calcular frete para atualizar as opções." }));
     }
@@ -73,7 +83,7 @@
             h("span", { class: "price", text: M.brl(o.valor) })));
         });
         box.hidden = false;
-        $("frete-msg").replaceChildren(h("p", { class: "hint", text: `Escolha como quer receber. A produção leva ${M.prazo(cat)} dias e o prazo de entrega conta a partir do envio.` }));
+        $("frete-msg").replaceChildren(h("p", { class: "hint", text: `Escolha como quer receber. A produção leva ${M.prazo(cat)} dias corridos e o prazo de entrega conta a partir do envio.` }));
         stepFrete.scrollIntoView({ behavior: M.reduced ? "auto" : "smooth", block: "nearest" });
       } catch (err) {
         $("frete-msg").replaceChildren(h("div", { class: "form-error", role: "alert", text: err.message }));
@@ -82,21 +92,28 @@
     });
 
     function choose(o) {
-      frete = o; refreshTotals();
-      $("step-pag").classList.remove("locked"); $("pay-btn").disabled = false;
-      $("pay-note").replaceChildren(M.icon("lock"), h("span", { text: B.demo ? "Modo demonstração: o pedido será registrado só neste navegador, sem cobrança." : "Você será levado à tela segura do Mercado Pago para escolher Pix ou cartão. A Memora não recebe nem guarda os dados do seu cartão." }));
+      frete = o; $("step-pag").classList.remove("locked"); refreshTotals();
     }
+    document.querySelectorAll('input[name="forma"]').forEach((r) => r.addEventListener("change", () => {
+      forma = r.value; refreshTotals();
+      const msg = B.demo
+        ? "Modo demonstração: o pedido será registrado só neste navegador, sem cobrança."
+        : forma === "pix_boleto"
+          ? "Você será levado à tela segura do Mercado Pago para pagar com Pix ou boleto. O boleto demora mais para compensar que o Pix, e o pedido só segue depois da confirmação."
+          : `Você será levado à tela segura do Mercado Pago para pagar com cartão. À vista não há juros; no parcelamento (até ${M.parcelasMax()}x) o Mercado Pago mostra o valor de cada parcela, os juros e o total antes de você confirmar. A Memora não recebe nem guarda os dados do seu cartão.`;
+      $("pay-note").replaceChildren(M.icon("lock"), h("span", { text: msg }));
+    }));
 
     /* ---------- pagar ---------- */
     $("pay-btn").addEventListener("click", async () => {
-      if (!frete) return;
+      if (!frete || !forma) return;
       const btn = $("pay-btn"); $("pay-error").hidden = true;
       if (!M.validateAddress(f)) { f.cep.scrollIntoView({ block: "center" }); return; }
       M.setLoading(btn, true);
       try {
         const r = await B.createOrder({
           itens: items.map(({ produto, variante, qtd, obs }) => ({ produto, variante, qtd, obs })),
-          endereco: M.readAddress(f), freteServico: frete.servico,
+          endereco: M.readAddress(f), freteServico: frete.servico, formaPagamento: forma,
         });
         if (r.demo) { M.cart.clear(); showDone(r.numero); return; }
         const url = new URL(r.init_point);

@@ -6,7 +6,7 @@
   M.catalog().then((cat) => {
     grid.replaceChildren();
     cat.produtos.forEach((p, i) => {
-      const href = p.fluxo === "whatsapp" ? "produtos.html#" + p.id : "produtos.html#" + p.id;
+      const href = p.slug + ".html";
       grid.append(M.productCard(p, { as: "a", href, i }));
     });
     M.initReveal();

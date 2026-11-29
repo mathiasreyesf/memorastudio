@@ -18,15 +18,28 @@ export async function loadCatalog() {
 export type Pacote = { peso_g: number; c: number; l: number; a: number };
 export type Linha = {
   produto: string; variante: string | null; nome: string; qtd: number; obs: string;
-  total: number; pacote: Pacote; qtd_min: number | null;
+  total: number; total_pix: number; pacote: Pacote; qtd_min: number | null;
 };
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-export function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal: number } {
+// Mesma conta do site (assets/js/core.js): valor-base + repasse das tarifas = preço no cartão;
+// Pix/boleto recebem desconto sobre o preço do cartão.
+export function config(cat: any) {
+  const c = cat?.config;
+  const faixas = c?.repasse_tarifas?.faixas;
+  if (!Array.isArray(faixas) || faixas.length === 0 || typeof c.desconto_pix_boleto_pct !== "number" || !Number.isInteger(c.parcelas_max)) throw new HttpError(500, "Servidor não configurado.");
+  return c;
+}
+export const precoCartao = (c: any, base: number) =>
+  r2(base + c.repasse_tarifas.faixas.find((f: any) => f.ate == null || base <= f.ate).acrescimo);
+const precoPix = (c: any, cartao: number) => r2((cartao * (100 - c.desconto_pix_boleto_pct)) / 100);
+
+export function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal: number; subtotal_pix: number } {
+  const cfg = config(cat);
   if (!Array.isArray(itens) || itens.length === 0 || itens.length > 30) throw new HttpError(400, "Carrinho inválido.");
   const linhas: Linha[] = [];
-  let subtotal = 0;
+  let subtotal = 0, subtotalPix = 0;
   for (const it of itens) {
     const p = cat.produtos.find((x: any) => x.id === it?.produto);
     if (!p || p.fluxo !== "carrinho") throw new HttpError(400, "Produto inválido no carrinho.");
@@ -39,9 +52,13 @@ export function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal:
       if (!v) throw new HttpError(400, "Tamanho inválido.");
       base = v.preco; pacote = v.pacote; nome = `${p.nome} — ${v.nome}`;
     } else { base = p.preco; pacote = p.pacote; }
-    const total = r2(p.qtd_min ? base + Math.max(0, qtd - p.qtd_min) * p.preco_unidade_extra : base * qtd);
-    subtotal += total;
-    linhas.push({ produto: p.id, variante: it.variante ?? null, nome, qtd, obs: String(it.obs ?? "").slice(0, 600), total, pacote, qtd_min: p.qtd_min ?? null });
+    const unit = precoCartao(cfg, base);
+    const total = p.qtd_min
+      ? r2(unit + Math.max(0, qtd - p.qtd_min) * r2((p.preco_unidade_extra * unit) / base))
+      : r2(unit * qtd);
+    const total_pix = precoPix(cfg, total);
+    subtotal += total; subtotalPix += total_pix;
+    linhas.push({ produto: p.id, variante: it.variante ?? null, nome, qtd, obs: String(it.obs ?? "").slice(0, 600), total, total_pix, pacote, qtd_min: p.qtd_min ?? null });
   }
-  return { linhas, subtotal: r2(subtotal) };
+  return { linhas, subtotal: r2(subtotal), subtotal_pix: r2(subtotalPix) };
 }

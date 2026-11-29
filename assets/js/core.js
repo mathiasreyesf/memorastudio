@@ -127,7 +127,7 @@
       catP = fetch("catalogo.json", { cache: "no-cache" }).then((r) => {
         if (!r.ok) throw new Error("catalogo");
         return r.json();
-      });
+      }).then((d) => { M._cfg = d.config; return d; });
     }
     return catP;
   };
@@ -135,12 +135,26 @@
   M.product = (cat, id) => cat.produtos.find((p) => p.id === id);
   M.variant = (p, vid) => (p.variantes ? p.variantes.find((v) => v.id === vid) || p.variantes[0] : null);
   M.minQty = (p) => p.qtd_min || 1;
-  M.unitBase = (p, vid) => (p.variantes ? M.variant(p, vid).preco : p.preco);
-  M.lineTotal = function (p, vid, qtd) {
-    const base = M.unitBase(p, vid);
-    if (p.qtd_min) return Math.round((base + Math.max(0, qtd - p.qtd_min) * p.preco_unidade_extra) * 100) / 100;
-    return Math.round(base * qtd * 100) / 100;
+
+  /* ---------- Preços ----------
+     O catálogo guarda o valor-base. O preço mostrado e cobrado no CARTÃO já inclui o
+     repasse das tarifas (R$ 30 até R$ 250, R$ 50 até R$ 1.000, R$ 100 acima). Pix/boleto recebem desconto
+     sobre esse preço. O servidor repete exatamente esta conta (catalogo.ts). */
+  const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+  M.r2 = r2;
+  M.acrescimo = (base) => M._cfg.repasse_tarifas.faixas.find((f) => f.ate == null || base <= f.ate).acrescimo;
+  M.precoCartao = (base) => r2(base + M.acrescimo(base));
+  M.pixPct = () => M._cfg.desconto_pix_boleto_pct;
+  M.precoPix = (cartao) => r2((cartao * (100 - M.pixPct())) / 100);
+  M.parcelasMax = () => M._cfg.parcelas_max;
+  M.unitBase = (p, vid) => (p.variantes ? M.variant(p, vid).preco : p.preco);          // valor-base
+  M.unitCard = (p, vid) => M.precoCartao(M.unitBase(p, vid));                            // preço no cartão (1 unidade / lote mínimo)
+  M.extraCard = (p) => r2((p.preco_unidade_extra * M.unitCard(p)) / p.preco);            // unidade extra de lote (chaveiros)
+  M.lineTotal = function (p, vid, qtd) {                                                 // total da linha no cartão
+    if (p.qtd_min) return r2(M.unitCard(p, vid) + Math.max(0, qtd - p.qtd_min) * M.extraCard(p));
+    return r2(M.unitCard(p, vid) * qtd);
   };
+  M.lineTotalPix = (p, vid, qtd) => M.precoPix(M.lineTotal(p, vid, qtd));               // total da linha no Pix/boleto
   M.itemEmoji = (p, vid) => (p.variantes ? M.variant(p, vid).emoji : p.emoji);
   M.itemName = (p, vid) => (p.variantes ? `${p.nome} — ${M.variant(p, vid).nome}` : p.nome);
 
@@ -230,7 +244,11 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     M.initReveal();
-    M.catalog().then((c) => M.$$("[data-prazo]").forEach((e) => { e.textContent = String(M.prazo(c)); })).catch(() => {});
+    M.catalog().then((c) => {
+      M.$$("[data-prazo]").forEach((e) => { e.textContent = String(M.prazo(c)); });
+      M.$$("[data-desconto]").forEach((e) => { e.textContent = String(c.config.desconto_pix_boleto_pct); });
+      M.$$("[data-parcelas]").forEach((e) => { e.textContent = String(c.config.parcelas_max); });
+    }).catch(() => {});
     M.$$("[data-wa]").forEach((a) => { a.href = M.waLink(a.dataset.wa); a.target = "_blank"; a.rel = "noopener noreferrer"; });
   });
 })();

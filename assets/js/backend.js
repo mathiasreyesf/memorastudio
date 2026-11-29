@@ -161,7 +161,7 @@
     async listOrders() {
       await ready;
       if (DEMO) { const u = demoSession(); return ls("memora_demo_orders", []).filter((o) => o.user_id === (u && u.id)).reverse(); }
-      const { data, error } = await sb.from("pedidos").select("id,numero,itens,subtotal,frete_servico,frete_valor,total,status,criado_em,endereco").order("criado_em", { ascending: false });
+      const { data, error } = await sb.from("pedidos").select("id,numero,itens,subtotal,desconto,forma_pagamento,frete_servico,frete_valor,total,status,criado_em,endereco").order("criado_em", { ascending: false });
       if (error) fail(error);
       return data;
     },
@@ -176,18 +176,21 @@
     },
 
     /* ---- pedido + pagamento ---- */
-    async createOrder({ itens, endereco, freteServico }) {
+    async createOrder({ itens, endereco, freteServico, formaPagamento }) {
       await ready;
       if (DEMO) {
         const cat = await M.catalog(); const u = demoSession();
-        const subtotal = itens.reduce((s, i) => s + M.lineTotal(M.product(cat, i.produto), i.variante, i.qtd), 0);
+        if (!["cartao", "pix_boleto"].includes(formaPagamento)) throw new Error("Escolha a forma de pagamento.");
+        const pix = formaPagamento === "pix_boleto";
+        const cartao = M.r2(itens.reduce((s, i) => s + M.lineTotal(M.product(cat, i.produto), i.variante, i.qtd), 0));
+        const subtotal = pix ? M.r2(itens.reduce((s, i) => s + M.lineTotalPix(M.product(cat, i.produto), i.variante, i.qtd), 0)) : cartao;
         const opc = (await demoQuote(endereco.uf, itens)).find((o) => o.servico === freteServico);
         const orders = ls("memora_demo_orders", []);
-        const o = { id: crypto.randomUUID(), numero: 1001 + orders.length, user_id: u.id, itens, subtotal, frete_servico: freteServico, frete_valor: opc.valor, total: Math.round((subtotal + opc.valor) * 100) / 100, endereco, status: "aguardando_pagamento", criado_em: new Date().toISOString() };
+        const o = { id: crypto.randomUUID(), numero: 1001 + orders.length, user_id: u.id, itens, subtotal, forma_pagamento: formaPagamento, desconto: M.r2(cartao - subtotal), frete_servico: freteServico, frete_valor: opc.valor, total: M.r2(subtotal + opc.valor), endereco, status: "aguardando_pagamento", criado_em: new Date().toISOString() };
         orders.push(o); lsSet("memora_demo_orders", orders);
         return { pedido_id: o.id, numero: o.numero, demo: true };
       }
-      const { data, error } = await sb.functions.invoke("criar-pedido", { body: { itens, endereco, frete_servico: freteServico } });
+      const { data, error } = await sb.functions.invoke("criar-pedido", { body: { itens, endereco, frete_servico: freteServico, forma_pagamento: formaPagamento } });
       if (error) throw new Error(await fnError(error));
       return data;
     },

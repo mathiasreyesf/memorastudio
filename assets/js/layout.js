@@ -53,14 +53,17 @@
         h("li", {}, h("a", { href: C.instagramUrl, target: "_blank", rel: "noopener noreferrer" }, M.icon("instagram"), "@" + C.instagramUser)),
         h("li", {}, h("a", { href: M.waLink("Olá! Vim pelo site da Memora Studio."), target: "_blank", rel: "noopener noreferrer" }, M.icon("phone"), "WhatsApp")),
         h("li", {}, h("a", { href: "produtos.html" }, "Produtos")),
-        h("li", {}, h("a", { href: "conta.html" }, "Minha conta"))),
-      h("p", { class: "footer-note" }, "© " + new Date().getFullYear() + " Memora Studio. Prazo de produção: ", h("span", { "data-prazo": "" , text: "15" }), " dias. Frete pelos Correios, calculado no pagamento conforme o seu endereço.")
+        h("li", {}, h("a", { href: "conta.html" }, "Minha conta")),
+        h("li", {}, h("a", { href: "termos.html" }, "Termos de compra")),
+        h("li", {}, h("a", { href: "privacidade.html" }, "Política de privacidade"))),
+      h("p", { class: "footer-note" }, "© " + new Date().getFullYear() + " Memora Studio. Prazo de produção: ", h("span", { "data-prazo": "" , text: "15" }), " dias corridos. Frete pelos Correios, calculado no pagamento conforme o seu endereço.")
     )
   );
 
   /* ---------- gaveta do carrinho ---------- */
   const list = h("ul", { class: "drawer-list" });
   const subtotal = h("strong", { text: M.brl(0) });
+  const pixSub = h("p", { class: "hint", style: "margin:0 0 6px;color:var(--ok)" });
   const checkout = h("a", { class: "btn btn-primary btn-block", href: "pagamento.html", text: "Finalizar pedido" });
   const closeBtn = h("button", { type: "button", class: "icon-btn", "aria-label": "Fechar carrinho" }, M.icon("close"));
   const overlay = h("div", { class: "overlay", hidden: true });
@@ -68,7 +71,8 @@
     h("div", { class: "drawer-head" }, h("h2", { text: "Seu carrinho" }), closeBtn),
     list,
     h("div", { class: "drawer-foot" },
-      h("p", { class: "drawer-sub" }, h("span", { text: "Subtotal" }), subtotal),
+      h("p", { class: "drawer-sub" }, h("span", { text: "Subtotal no cartão" }), subtotal),
+      pixSub,
       h("p", { class: "hint", text: "O frete é calculado na próxima etapa, pelo seu endereço." }),
       checkout)
   );
@@ -99,17 +103,17 @@
     list.replaceChildren();
     if (!items.length) {
       list.append(h("li", { class: "drawer-empty" }, h("span", { class: "big-emoji", "aria-hidden": "true", text: "🫧" }), h("p", { text: "Seu carrinho está vazio." }), h("a", { class: "btn btn-outline", href: "produtos.html", text: "Ver produtos" })));
-      subtotal.textContent = M.brl(0); checkout.setAttribute("aria-disabled", "true"); checkout.classList.add("is-disabled");
+      subtotal.textContent = M.brl(0); pixSub.textContent = ""; checkout.setAttribute("aria-disabled", "true"); checkout.classList.add("is-disabled");
       return;
     }
     checkout.removeAttribute("aria-disabled"); checkout.classList.remove("is-disabled");
     let cat;
     try { cat = await M.catalog(); } catch { return; }
     if (M.cart.sanitize(cat)) return; // volta aqui pelo evento cart:change
-    let sum = 0;
+    let sum = 0, sumPix = 0;
     items.forEach((it) => {
       const p = M.product(cat, it.produto); if (!p) return;
-      const total = M.lineTotal(p, it.variante, it.qtd); sum += total;
+      const total = M.lineTotal(p, it.variante, it.qtd); sum += total; sumPix += M.lineTotalPix(p, it.variante, it.qtd);
       const min = M.minQty(p);
       const qty = h("div", { class: "qty" },
         h("button", { type: "button", class: "icon-btn-sm", "aria-label": "Diminuir quantidade", onclick: () => M.cart.setQty(it.id, it.qtd - 1, min) }, M.icon("minus")),
@@ -125,7 +129,8 @@
         h("div", { class: "drawer-price" }, h("strong", { text: M.brl(total) }),
           h("button", { type: "button", class: "link-btn", onclick: () => M.cart.remove(it.id) }, "Remover"))));
     });
-    subtotal.textContent = M.brl(sum);
+    subtotal.textContent = M.brl(M.r2(sum));
+    pixSub.textContent = `${M.brl(M.r2(sumPix))} no Pix ou boleto (${M.pixPct()}% de desconto)`;
   }
   checkout.addEventListener("click", (e) => { if (checkout.classList.contains("is-disabled")) e.preventDefault(); });
   document.addEventListener("cart:change", renderCart);
@@ -144,6 +149,13 @@
     catch { accountText.textContent = "Conta"; }
   });
   M.backend.onChange((ev, u) => { if (ev === "SIGNED_OUT") { accountText.textContent = "Entrar"; accountLink.setAttribute("href", "login.html"); } });
+
+  // identificação do vendedor (rodapé e páginas legais), só aparece se preenchida em config.js
+  const emp = C.empresa || {};
+  const empTxt = [emp.nome, emp.documento, emp.endereco, emp.email].filter(Boolean).join(" · ");
+  if (empTxt) footer.querySelector(".footer-note").after(h("p", { class: "empresa", text: empTxt }));
+  M.$$("[data-empresa]").forEach((e) => { e.textContent = emp[e.dataset.empresa] || ""; });
+  M.$$("[data-empresa-bloco]").forEach((e) => { e.hidden = !empTxt; });
 
   if (M.backend.demo) {
     document.body.append(h("div", { class: "demo-bar", role: "note", text: "Modo demonstração: contas e pedidos ficam apenas neste navegador e nenhum pagamento é cobrado." }));

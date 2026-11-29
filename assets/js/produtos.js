@@ -26,13 +26,13 @@
     const qtyNum = h("span", { "aria-live": "polite", text: String(qtd) });
     const obs = h("textarea", { id: "pd-obs", rows: "4", maxlength: "600", required: true, placeholder: p.fluxo === "whatsapp" ? "Conte sua ideia (opcional)" : "Ex.: personagem, pose, cores, tamanho aproximado, frase ou nome para gravar…" });
 
+    const pixLine = h("div", { class: "pd-pix" });
     function refresh() {
-      if (p.fluxo === "whatsapp") { priceBig.replaceChildren(h("small", { text: "a partir de" }), M.brl(p.preco)); return; }
-      const total = M.lineTotal(p, vid, qtd);
-      const parts = [];
-      if (p.a_partir) parts.push("a partir de");
-      priceBig.replaceChildren(...[parts.length ? h("small", { text: parts[0] }) : null, M.brl(total)].filter(Boolean));
-      priceNote.textContent = p.qtd_min ? `Lote de ${p.qtd_min} por ${M.brl(p.preco)} e ${M.brl(p.preco_unidade_extra)} por unidade acima disso.` : "";
+      if (p.fluxo === "whatsapp") { priceBig.replaceChildren(h("small", { text: "a partir de" }), M.brl(M.precoCartao(p.preco))); pixLine.textContent = ""; return; }
+      const total = M.lineTotal(p, vid, qtd), pix = M.lineTotalPix(p, vid, qtd);
+      priceBig.replaceChildren(...[p.a_partir ? h("small", { text: "a partir de" }) : null, M.brl(total)].filter(Boolean));
+      pixLine.replaceChildren(`${M.brl(pix)} no Pix ou boleto (${M.pixPct()}% de desconto)`, h("small", { text: `No cartão: em até ${M.parcelasMax()}x, com juros informados na tela de pagamento.` }));
+      priceNote.textContent = p.qtd_min ? `Lote de ${p.qtd_min} por ${M.brl(M.unitCard(p))} e ${M.brl(M.extraCard(p))} por unidade acima disso.` : "";
       qtyNum.textContent = String(qtd);
     }
 
@@ -46,7 +46,7 @@
             vid = v.id; emojiEl.textContent = M.itemEmoji(p, vid);
             emojiEl.classList.remove("swap"); void emojiEl.offsetWidth; emojiEl.classList.add("swap"); refresh();
           } }),
-          h("span", { text: `${v.nome} · ${M.brl(v.preco)}` }))));
+          h("span", { text: `${v.nome} · ${M.brl(M.precoCartao(v.preco))}` }))));
     }
 
     const min = M.minQty(p);
@@ -83,8 +83,8 @@
         h("a", { class: "btn btn-outline btn-block", target: "_blank", rel: "noopener noreferrer", href: M.waLink(`Olá! Tenho uma dúvida sobre: ${M.itemName(p, vid)}.`) }, "Tirar dúvida no WhatsApp"));
     }
 
-    const prazo = h("p", { class: "hint", style: "margin:0 0 14px", text: p.fluxo === "whatsapp" ? "Prazo e valor final combinados conforme o seu pedido." : `Prazo de produção: ${M.prazo(cat)} dias, mais o tempo de entrega dos Correios.` });
-    body.append(...[...head, chips, priceBig, priceNote, prazo, qtyBox, obsField, actions].filter(Boolean));
+    const prazo = h("p", { class: "hint", style: "margin:0 0 14px", text: p.fluxo === "whatsapp" ? "Prazo e valor final combinados conforme o seu pedido." : `Prazo de produção: ${M.prazo(cat)} dias corridos, mais o tempo de entrega dos Correios.` });
+    body.append(...[...head, chips, priceBig, pixLine, priceNote, prazo, qtyBox, obsField, actions].filter(Boolean));
     refresh();
     if (!dlg.open) dlg.showModal();
   }
@@ -94,7 +94,7 @@
   M.catalog().then((c) => {
     cat = c;
     grid.replaceChildren();
-    c.produtos.forEach((p, i) => grid.append(M.productCard(p, { i, onClick: (prod) => { history.replaceState(null, "", "#" + prod.id); openProduct(prod); } })));
+    c.produtos.forEach((p, i) => grid.append(M.productCard(p, { i, as: "a", href: p.slug + ".html", onClick: (prod) => { history.replaceState(null, "", "#" + prod.id); openProduct(prod); } })));
     M.initReveal();
     openFromHash();
   }).catch(() => grid.replaceChildren(h("p", { class: "lead", text: "Não foi possível carregar os produtos agora. Recarregue a página." })));

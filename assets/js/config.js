@@ -11,6 +11,10 @@ window.MEMORA = {
   instagramUser: "memorastudio.3d",
   instagramUrl: "https://www.instagram.com/memorastudio.3d/",
 
+  // Identificação do vendedor (exigida em loja virtual pelo Decreto 7.962/2013). Preencha com os seus dados
+  // reais: aparece no rodapé e nas páginas de Privacidade e Termos. Pode ser CPF ou CNPJ.
+  empresa: { nome: "", documento: "", endereco: "", email: "" },
+
   // Preencha depois de criar o projeto no Supabase (veja o README).
   // Enquanto estiverem vazios, o site roda em MODO DEMONSTRAÇÃO (contas e pedidos
   // ficam só neste navegador, nada é enviado a servidor e nenhum pagamento é cobrado).

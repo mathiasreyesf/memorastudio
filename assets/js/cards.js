@@ -2,7 +2,7 @@
   "use strict";
   const M = window.M, h = M.h;
 
-  M.fromPrice = (p) => (p.variantes ? Math.min(...p.variantes.map((v) => v.preco)) : p.preco);
+  M.fromPrice = (p) => M.precoCartao(p.variantes ? Math.min(...p.variantes.map((v) => v.preco)) : p.preco);
 
   /* Cartão de produto. Hoje mostra um emoji; para usar foto, basta adicionar
      "imagem": "assets/img/produtos/arquivo.jpg" ao produto no catalogo.json. */
@@ -17,6 +17,7 @@
         (p.a_partir || p.variantes) ? h("small", { text: "a partir de" }) : null,
         h("strong", { text: M.brl(M.fromPrice(p)) }),
         sub ? h("small", { text: sub }) : null),
+      p.fluxo === "whatsapp" ? null : h("p", { class: "p-pix", text: `ou ${M.brl(M.precoPix(M.fromPrice(p)))} no Pix ou boleto` }),
       h("span", { class: "p-cta", text: p.fluxo === "whatsapp" ? "Pedir pelo WhatsApp" : "Ver opções" }));
     const el = h(as, { class: "p-card glow", "data-reveal": "", ...(as === "a" ? { href } : { type: "button" }) }, stage, body);
     el.style.setProperty("--i", String(i % 6));

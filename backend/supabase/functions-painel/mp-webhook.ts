@@ -1,5 +1,5 @@
 // ARQUIVO ÚNICO para colar no editor de Edge Functions do painel do Supabase (não precisa da CLI).
-// Gerado a partir de functions/_shared + a função. Se mudar a lógica, regere ou edite aqui.
+// Gerado por backend/gerar_painel.py a partir de functions/_shared + a função.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -54,15 +54,28 @@ async function loadCatalog() {
 type Pacote = { peso_g: number; c: number; l: number; a: number };
 type Linha = {
   produto: string; variante: string | null; nome: string; qtd: number; obs: string;
-  total: number; pacote: Pacote; qtd_min: number | null;
+  total: number; total_pix: number; pacote: Pacote; qtd_min: number | null;
 };
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal: number } {
+// Mesma conta do site (assets/js/core.js): valor-base + repasse das tarifas = preço no cartão;
+// Pix/boleto recebem desconto sobre o preço do cartão.
+function config(cat: any) {
+  const c = cat?.config;
+  const faixas = c?.repasse_tarifas?.faixas;
+  if (!Array.isArray(faixas) || faixas.length === 0 || typeof c.desconto_pix_boleto_pct !== "number" || !Number.isInteger(c.parcelas_max)) throw new HttpError(500, "Servidor não configurado.");
+  return c;
+}
+const precoCartao = (c: any, base: number) =>
+  r2(base + c.repasse_tarifas.faixas.find((f: any) => f.ate == null || base <= f.ate).acrescimo);
+const precoPix = (c: any, cartao: number) => r2((cartao * (100 - c.desconto_pix_boleto_pct)) / 100);
+
+function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal: number; subtotal_pix: number } {
+  const cfg = config(cat);
   if (!Array.isArray(itens) || itens.length === 0 || itens.length > 30) throw new HttpError(400, "Carrinho inválido.");
   const linhas: Linha[] = [];
-  let subtotal = 0;
+  let subtotal = 0, subtotalPix = 0;
   for (const it of itens) {
     const p = cat.produtos.find((x: any) => x.id === it?.produto);
     if (!p || p.fluxo !== "carrinho") throw new HttpError(400, "Produto inválido no carrinho.");
@@ -75,11 +88,15 @@ function priceItems(cat: any, itens: any[]): { linhas: Linha[]; subtotal: number
       if (!v) throw new HttpError(400, "Tamanho inválido.");
       base = v.preco; pacote = v.pacote; nome = `${p.nome} — ${v.nome}`;
     } else { base = p.preco; pacote = p.pacote; }
-    const total = r2(p.qtd_min ? base + Math.max(0, qtd - p.qtd_min) * p.preco_unidade_extra : base * qtd);
-    subtotal += total;
-    linhas.push({ produto: p.id, variante: it.variante ?? null, nome, qtd, obs: String(it.obs ?? "").slice(0, 600), total, pacote, qtd_min: p.qtd_min ?? null });
+    const unit = precoCartao(cfg, base);
+    const total = p.qtd_min
+      ? r2(unit + Math.max(0, qtd - p.qtd_min) * r2((p.preco_unidade_extra * unit) / base))
+      : r2(unit * qtd);
+    const total_pix = precoPix(cfg, total);
+    subtotal += total; subtotalPix += total_pix;
+    linhas.push({ produto: p.id, variante: it.variante ?? null, nome, qtd, obs: String(it.obs ?? "").slice(0, 600), total, total_pix, pacote, qtd_min: p.qtd_min ?? null });
   }
-  return { linhas, subtotal: r2(subtotal) };
+  return { linhas, subtotal: r2(subtotal), subtotal_pix: r2(subtotalPix) };
 }
 
 
@@ -142,13 +159,19 @@ Deno.serve(async (req) => {
     if (!ref) return new Response("sem referência", { status: 200 });
 
     const admin = adminClient();
-    const { data: pedido } = await admin.from("pedidos").select("id,total,status").eq("id", ref).single();
+    const { data: pedido } = await admin.from("pedidos").select("id,total,status,forma_pagamento").eq("id", ref).single();
     if (!pedido) return new Response("pedido não encontrado", { status: 200 });
 
-    if (pay.status === "approved" && Math.abs(Number(pay.transaction_amount) - Number(pedido.total)) < 0.01) {
-      if (pedido.status === "aguardando_pagamento") await admin.from("pedidos").update({ status: "pago", mp_payment_id: String(pay.id) }).eq("id", pedido.id);
-    } else if (["cancelled", "rejected"].includes(pay.status) && pedido.status === "aguardando_pagamento") {
-      // mantém "aguardando": o cliente pode tentar pagar de novo
+    // Valor: nunca aceita pagamento MENOR que o pedido (com juros de parcelamento o valor pode ser maior).
+    const valorOk = Number(pay.transaction_amount) >= Number(pedido.total) - 0.005;
+    if (pay.status === "approved" && valorOk) {
+      if (pedido.status === "aguardando_pagamento") {
+        const tipo = String(pay.payment_type_id ?? "");
+        // Pix/boleto têm desconto: se pagaram com outro meio (ex.: saldo do Mercado Pago), avisa no pedido.
+        const alerta = pedido.forma_pagamento === "pix_boleto" && !["bank_transfer", "ticket"].includes(tipo)
+          ? `Pagou com "${tipo}" no preço de Pix/boleto. Confira a tarifa.` : null;
+        await admin.from("pedidos").update({ status: "pago", mp_payment_id: String(pay.id), mp_payment_type: tipo || null, alerta }).eq("id", pedido.id);
+      }
     }
     return new Response("ok", { status: 200 });
   } catch (e) { console.error(e); return new Response("erro", { status: 500 }); }
